@@ -1,14 +1,13 @@
+mod attributes;
 mod credential;
 mod presentation;
 mod template;
-mod attributes;
-
 
 use crate::errors::Error;
+use credential::{Credential, IssueCredentialRequest, IssueCredentialResponse};
+use presentation::{CreatePresentationRequest, CreatePresentationResponse, Presentation};
 use reqwest::Client;
 use template::{CreateTemplateRequest, CreateTemplateResponse, Template};
-use credential::{IssueCredentialRequest, IssueCredentialResponse, Credential};
-use presentation::{CreatePresentationRequest, CreatePresentationResponse, Presentation};
 
 #[derive(Debug)]
 // Configuration for vc-api
@@ -107,14 +106,17 @@ impl VcApi {
         Ok(template_response.template())
     }
 
-
     /// Function to issue credential via API
     pub async fn issue_credential(
         &self,
         request: &IssueCredentialRequest,
     ) -> Result<Credential, Error> {
-        let response = self.vc_api_client
-            .post(format!("{}/v1/credential/issue", self.vc_api_config.get_vc_api_rest_url()))
+        let response = self
+            .vc_api_client
+            .post(format!(
+                "{}/v1/credential/issue",
+                self.vc_api_config.get_vc_api_rest_url()
+            ))
             .json(&request)
             .send()
             .await
@@ -140,8 +142,12 @@ impl VcApi {
         &self,
         request: &CreatePresentationRequest,
     ) -> Result<Presentation, Error> {
-        let response = self.vc_api_client
-            .post(format!("{}/v1/presentation/create", self.vc_api_config.get_vc_api_rest_url()))
+        let response = self
+            .vc_api_client
+            .post(format!(
+                "{}/v1/presentation/create",
+                self.vc_api_config.get_vc_api_rest_url()
+            ))
             .json(&request)
             .send()
             .await

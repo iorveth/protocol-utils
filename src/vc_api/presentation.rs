@@ -1,5 +1,5 @@
-use serde::{Deserialize, Serialize};
 use super::attributes::DynamicCredentialAttributes;
+use serde::{Deserialize, Serialize};
 
 /// Presentation-related structures and implementations
 #[derive(Serialize, Debug)]

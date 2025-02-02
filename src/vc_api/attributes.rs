@@ -1,7 +1,7 @@
+use super::credential::CredentialValue;
+use crate::errors::Error;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
-use crate::errors::Error;
-use super::credential::CredentialValue;
 
 /// Represents the type of an attribute
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
@@ -51,9 +51,10 @@ impl DynamicCredentialAttributes {
     pub fn validate(&self, metadata: &[AttributeMetadata]) -> Result<(), Error> {
         for meta in metadata {
             if meta.is_required {
-                let value = self.get_attribute(&meta.name)
+                let value = self
+                    .get_attribute(&meta.name)
                     .ok_or_else(|| Error::MissingAttribute(meta.name.clone()))?;
-                
+
                 if value.get_type() != meta.attr_type {
                     return Err(Error::InvalidAttributeType(meta.name.clone()));
                 }

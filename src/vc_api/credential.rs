@@ -1,7 +1,5 @@
-use serde::{Deserialize, Serialize};
-use std::collections::HashMap;
-use crate::errors::Error;
 use super::attributes::{AttributeType, DynamicCredentialAttributes};
+use serde::{Deserialize, Serialize};
 
 /// Credential-related structures and implementations
 #[derive(Serialize, Debug)]
@@ -18,7 +16,7 @@ pub struct IssueCredentialResponse {
 
 impl IssueCredentialResponse {
     pub fn into_inner(self) -> Credential {
-       self.credential
+        self.credential
     }
 }
 /// Represents a credential

@@ -1,4 +1,3 @@
-use serde_json::Error as SerdeJsonError;
 use thiserror::Error;
 
 // Custom error type for better error handling

@@ -1,5 +1,5 @@
-use serde::{Deserialize, Serialize};
 use super::attributes::AttributeType;
+use serde::{Deserialize, Serialize};
 
 /// Represents a template attribute configuration
 #[derive(Serialize, Debug)]
