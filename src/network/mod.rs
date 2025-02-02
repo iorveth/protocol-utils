@@ -8,17 +8,17 @@ pub mod configure_network;
 mod docker;
 use bollard::Docker;
 use futures::StreamExt;
-use std::{collections::HashMap, include_str, path::PathBuf};
+use std::{collections::HashMap, env, include_str, path::PathBuf};
 
 use crate::vc_api::VcApi;
 
 pub struct LocalNetworkManager {
     pub chain_id: String,
-    pub network_config_dir: PathBuf,
     validators_count: usize,
     pub vc_api: VcApi,
     pub docker_compose_file_path: PathBuf,
     pub docker_conn: Docker,
+    pub network_config_path: PathBuf,
     pub node_image: String,
 }
 
@@ -54,9 +54,11 @@ impl LocalNetworkManager {
         let client_docker =
             Docker::connect_with_unix_defaults().expect("Failed to connect to Docker daemon");
 
+        let network_config_dir = env::current_dir().unwrap().join(network_config_dir);
+
         Self {
             chain_id: chain_id.to_string(),
-            network_config_dir: PathBuf::from(network_config_dir),
+            network_config_path: network_config_dir,
             validators_count: 4,
             vc_api,
             docker_compose_file_path,
