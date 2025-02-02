@@ -17,11 +17,11 @@ pub enum Error {
     MissingAttribute(String),
 
     #[error("Failed to read notary document: {0}")]
-    DocumentReadError(#[from] std::io::Error),
+    DocumentRead(#[from] std::io::Error),
     #[error("Failed to parse notary document: {0}")]
-    DocumentParseError(#[from] serde_json::Error),
+    DocumentParse(#[from] serde_json::Error),
     #[error("API request failed: {0}")]
-    ApiError(String),
+    Api(String),
     #[error("Missing required field: {0}")]
-    MissingFieldError(String),
+    MissingField(String),
 }

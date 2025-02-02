@@ -88,10 +88,10 @@ impl VcApi {
             .header("Content-Type", "application/json")
             .send()
             .await
-            .map_err(|e| Error::ApiError(format!("Failed to send request: {}", e)))?;
+            .map_err(|e| Error::Api(format!("Failed to send request: {}", e)))?;
 
         if !response.status().is_success() {
-            return Err(Error::ApiError(format!(
+            return Err(Error::Api(format!(
                 "API returned error status: {}",
                 response.status()
             )));
@@ -101,7 +101,7 @@ impl VcApi {
         let template_response: CreateTemplateResponse = response
             .json()
             .await
-            .map_err(|e| Error::ApiError(format!("Failed to parse response: {}", e)))?;
+            .map_err(|e| Error::Api(format!("Failed to parse response: {}", e)))?;
 
         Ok(template_response.template())
     }
@@ -120,10 +120,10 @@ impl VcApi {
             .json(&request)
             .send()
             .await
-            .map_err(|e| Error::ApiError(format!("Failed to send request: {}", e)))?;
+            .map_err(|e| Error::Api(format!("Failed to send request: {}", e)))?;
 
         if !response.status().is_success() {
-            return Err(Error::ApiError(format!(
+            return Err(Error::Api(format!(
                 "API returned error status: {}",
                 response.status()
             )));
@@ -132,7 +132,7 @@ impl VcApi {
         let credential_response: IssueCredentialResponse = response
             .json()
             .await
-            .map_err(|e| Error::ApiError(format!("Failed to parse response: {}", e)))?;
+            .map_err(|e| Error::Api(format!("Failed to parse response: {}", e)))?;
 
         Ok(credential_response.into_inner())
     }
@@ -151,10 +151,10 @@ impl VcApi {
             .json(&request)
             .send()
             .await
-            .map_err(|e| Error::ApiError(format!("Failed to send request: {}", e)))?;
+            .map_err(|e| Error::Api(format!("Failed to send request: {}", e)))?;
 
         if !response.status().is_success() {
-            return Err(Error::ApiError(format!(
+            return Err(Error::Api(format!(
                 "API returned error status: {}",
                 response.status()
             )));
@@ -163,7 +163,7 @@ impl VcApi {
         let presentation_response: CreatePresentationResponse = response
             .json()
             .await
-            .map_err(|e| Error::ApiError(format!("Failed to parse response: {}", e)))?;
+            .map_err(|e| Error::Api(format!("Failed to parse response: {}", e)))?;
 
         Ok(presentation_response.into_inner())
     }
