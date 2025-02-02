@@ -1,10 +1,20 @@
-use super::LocalNetworkManager;
-use std::fs;
-use std::path::Path;
+use super::{LocalNetworkManager, DEFAULT_VALIDATOR_TEMPLATE_ID};
+use crate::vc_api::attributes::AttributeType;
+use crate::{
+    errors::Error,
+    vc_api::{
+        attributes::DynamicCredentialAttributes,
+        credential::{CredentialValue, IssueCredentialRequest},
+        presentation::CreatePresentationRequest,
+        template::{AttributeConfig, CreateTemplateRequest, Template},
+    },
+};
+
+use std::{fs, path::Path};
 use tracing;
 
 impl LocalNetworkManager {
-    async fn init_node(&self, node_moniker: &str) -> std::io::Result<()> {
+    async fn init_node(&self, node_moniker: &str) -> Result<(), Error> {
         tracing::info!("Initializing {}", node_moniker);
 
         let result = self
@@ -26,7 +36,7 @@ impl LocalNetworkManager {
         Ok(())
     }
 
-    pub async fn configure_network(&self) -> std::io::Result<()> {
+    pub async fn configure_network(&self) -> Result<(), Error> {
         // Remove previous config and create new directory
         if self.network_config_path.exists() {
             fs::remove_dir_all(&self.network_config_path)?;
@@ -43,7 +53,8 @@ impl LocalNetworkManager {
         // Initialize and configure validator nodes
         for i in 0..self.validators_count {
             let node_moniker = format!("node-{}", i);
-            let node_home = self.network_config_path.join(&node_moniker);
+            let home_dir = self.network_config_path.join(&node_moniker);
+            let node_home = home_dir.join(".dchain");
 
             self.init_node(&node_moniker).await?;
 
@@ -73,20 +84,21 @@ impl LocalNetworkManager {
                 validator_address
             );
 
-            //// Add validator presentation
-            //let presentation = self.get_validator_presentation(&validator_address)?;
-            //tracing::debug!("Presentation for {}: {}", validator_address, presentation);
+            // Add validator presentation
+            let presentation = self.get_validator_presentation(&validator_address).await?;
 
-            //self.run_node_docker(&node_moniker, &["vp", "add", &presentation])
-            //    .await?;
+            tracing::debug!("Presentation for {}: {}", validator_address, presentation);
+
+            self.run_node_docker(&node_moniker, &["vp", "add", &presentation])
+                .await?;
 
             // Copy genesis and accumulate gentx
             let from_path = self.network_config_path.join("tmp/.dchain/config");
-            let to_path = node_home.join(".dchain/config");
+            let to_path = node_home.join("config");
             fs::copy(
                 self.network_config_path
                     .join("tmp/.dchain/config/genesis.json"),
-                node_home.join(".dchain/config/genesis.json"),
+                node_home.join("config/genesis.json"),
             )?;
 
             tracing::info!(
@@ -100,23 +112,29 @@ impl LocalNetworkManager {
                 .await?;
 
             // Copy gentx files
-            let src_gentx = node_home.join(".dchain/config/gentx");
+            let src_gentx = node_home.join("config/gentx");
             let dst_gentx = self.network_config_path.join("tmp/.dchain/config/gentx");
             fs::create_dir_all(&dst_gentx)?;
-            for entry in fs::read_dir(src_gentx)? {
+            for entry in fs::read_dir(&src_gentx)? {
                 let entry = entry?;
                 fs::copy(entry.path(), dst_gentx.join(entry.file_name()))?;
-                tracing::info!("Copied gentx file: {:?}", entry.path());
+                tracing::info!(
+                    "Copied gentx file: from {}/{:?} to {} ",
+                    src_gentx.display(),
+                    entry.path(),
+                    dst_gentx.display()
+                );
             }
+
             // Copy Genesis file (updated with genesis accounts)
-            fs::copy(
-                node_home.join(".dchain/config/genesis.json"),
-                self.network_config_path
-                    .join("tmp/.dchain/config/genesis.json"),
-            )?;
+            let from_path = node_home.join("config/genesis.json");
+            let to_path = self
+                .network_config_path
+                .join("tmp/.dchain/config/genesis.json");
+            fs::copy(&from_path, &to_path)?;
 
             tracing::info!(
-                "Copied accum genesis and gentx files from {:?} to {:?}\n",
+                "Copied accum genesis file from {:?} to {:?}\n",
                 from_path,
                 to_path
             );
@@ -126,38 +144,117 @@ impl LocalNetworkManager {
         }
 
         // Add genesis accounts for Oversight Committee Group
-        self.fund_oversight_committee_accounts("tmp").await?;
-
-        // Collect and validate gentxs
-        self.run_node_docker("tmp", &["genesis", "collect-gentxs"])
+        self.fund_oversight_committee_accounts(tmp_node_moniker)
             .await?;
 
-        self.run_node_docker("tmp", &["genesis", "validate-genesis"])
+        // Collect and validate gentxs
+        self.run_node_docker(tmp_node_moniker, &["genesis", "collect-gentxs"])
+            .await?;
+
+        self.run_node_docker(tmp_node_moniker, &["genesis", "validate-genesis"])
             .await?;
 
         // Distribute final genesis to all nodes
         for i in 0..self.validators_count {
             let node_moniker = format!("node-{}", i);
             let node_home = self.network_config_path.join(node_moniker);
-            fs::copy(
-                node_home.join(".dchain/config/genesis.json"),
-                self.network_config_path
-                    .join("tmp/.dchain/config/genesis.json"),
-            )?;
+
+            let from = self
+                .network_config_path
+                .join("tmp/.dchain/config/genesis.json");
+            let to = node_home.join(".dchain/config/genesis.json");
+            fs::copy(&from, &to)?;
+
+            tracing::info!("distrubuted the genesis from {:?} to {:?}\n", from, to);
         }
 
         Ok(())
     }
 
-    // TODO: impl with vcAPI
-    //fn get_validator_presentation(&self, validator_address: &str) -> std::io::Result<String> {
-    //    let output = Command::new("./ask_for_vp.sh")
-    //        .args([validator_address, "VC_API_REST"])
-    //        .output()?;
-    //    Ok(String::from_utf8(output.stdout).unwrap().trim().to_string())
-    //}
+    async fn get_validator_presentation(&self, validator_address: &str) -> std::io::Result<String> {
+        // Issue credential
+        let mut attributes = DynamicCredentialAttributes::new();
+        attributes.add_attribute("validator", CredentialValue::string(validator_address));
 
-    async fn configure_node(&self, index: usize) -> std::io::Result<()> {
+        let template_id = self
+            .validator_template_id
+            .clone()
+            .unwrap_or(DEFAULT_VALIDATOR_TEMPLATE_ID.to_string());
+
+        let credential_request = IssueCredentialRequest {
+            template_id,
+            attributes,
+        };
+
+        let credential = self
+            .vc_api
+            .issue_credential(&credential_request)
+            .await
+            .map_err(|e| {
+                std::io::Error::new(
+                    std::io::ErrorKind::Other,
+                    format!("Failed to issue credential: {}", e),
+                )
+            })?;
+
+        // Create presentation
+        let mut claims = DynamicCredentialAttributes::new();
+        claims.add_attribute("validator", CredentialValue::string(validator_address));
+
+        let presentation_request = CreatePresentationRequest {
+            credential: credential.as_str().to_string(),
+            claims_to_disclose: claims,
+        };
+
+        let presentation = self
+            .vc_api
+            .create_presentation(&presentation_request)
+            .await
+            .map_err(|e| {
+                std::io::Error::new(
+                    std::io::ErrorKind::Other,
+                    format!("Failed to create presentation: {}", e),
+                )
+            })?;
+
+        Ok(presentation.presentation)
+    }
+
+    // TODO: not sure if we need this
+    #[allow(dead_code)]
+    pub(crate) async fn create_validator_template(&mut self) -> std::io::Result<Template> {
+        let attribute = AttributeConfig::new(
+            "validator",
+            "Validator address",
+            AttributeType::String,
+            false,
+        );
+
+        let create_template_request = CreateTemplateRequest::new(
+            "default".to_string(),
+            "DCHAIN".to_string(),
+            "Template for running dchain network".to_string(),
+            "did:cheqd:testnet".to_string(),
+            "ValidatorDocument".to_string(),
+            vec![attribute],
+        );
+
+        let template = self
+            .vc_api
+            .create_template(create_template_request)
+            .await
+            .map_err(|e| {
+                std::io::Error::new(
+                    std::io::ErrorKind::Other,
+                    format!("Failed to create template: {}", e),
+                )
+            })?;
+
+        self.validator_template_id = Some(template.get_id().to_owned());
+        Ok(template)
+    }
+
+    async fn configure_node(&self, index: usize) -> Result<(), Error> {
         let node_moniker = format!("node-{}", index);
         self.run_node_docker(
             &node_moniker,
@@ -174,7 +271,7 @@ impl LocalNetworkManager {
         Ok(())
     }
 
-    async fn validator_create_genesis_acc_and_tx(&self, node_moniker: &str) -> std::io::Result<()> {
+    async fn validator_create_genesis_acc_and_tx(&self, node_moniker: &str) -> Result<(), Error> {
         // Add validator key
         self.run_node_docker(
             node_moniker,
@@ -239,7 +336,7 @@ impl LocalNetworkManager {
 
     fn update_persistent_peers(&self, node_home: &Path, node_0_id: &str) -> std::io::Result<()> {
         // This is a simplified version - you might want to use a proper TOML parser
-        let config_path = node_home.join(".dchain/config/config.toml");
+        let config_path = node_home.join("config/config.toml");
         let config_content = fs::read_to_string(&config_path)?;
         let new_content = config_content.replace(
             "persistent_peers = \"\"",
@@ -249,7 +346,7 @@ impl LocalNetworkManager {
         Ok(())
     }
 
-    async fn fund_oversight_committee_accounts(&self, node_moniker: &str) -> std::io::Result<()> {
+    async fn fund_oversight_committee_accounts(&self, node_moniker: &str) -> Result<(), Error> {
         tracing::info!("Funding Oversight Committee Group members");
 
         let accounts = [

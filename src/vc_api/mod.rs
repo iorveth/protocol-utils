@@ -1,7 +1,7 @@
-mod attributes;
-mod credential;
-mod presentation;
-mod template;
+pub mod attributes;
+pub mod credential;
+pub mod presentation;
+pub mod template;
 
 use crate::errors::Error;
 use credential::{Credential, IssueCredentialRequest, IssueCredentialResponse};
@@ -9,39 +9,23 @@ use presentation::{CreatePresentationRequest, CreatePresentationResponse, Presen
 use reqwest::Client;
 use template::{CreateTemplateRequest, CreateTemplateResponse, Template};
 
-#[derive(Debug)]
-// Configuration for vc-api
+/// Configuration for vc-api
+#[derive(Debug, Clone, Default)]
 pub struct VcApiConfig {
     /// Url for vc-api
     vc_api_rest_url: String,
-    /// Whether we leverage on existing template for credential issuance
-    /// or new one should be created
-    template_id: Option<String>,
 }
 
 impl VcApiConfig {
+    /// Create  a new instance of VcApiConfig config with given vc-api rest url and template
+    pub fn new(vc_api_rest_url: String) -> Self {
+        Self { vc_api_rest_url }
+    }
+
     /// Create a new instance of VcApiConfig with default vc-api rest url and no template
-    pub fn with_default() -> Self {
+    pub fn new_with_default_vc_api_rest_url() -> Self {
         Self {
             vc_api_rest_url: "https://dev.dfoundation.io/vc-api/".to_string(),
-            template_id: None,
-        }
-    }
-
-    /// Create  a new instance of VcApiConfig config with given vc-api rest url and template
-    pub fn new(vc_api_rest_url: String, template_id: Option<String>) -> Self {
-        Self {
-            vc_api_rest_url,
-            template_id,
-        }
-    }
-
-    /// Get template id if it exists
-    pub fn get_template_id(&self) -> Option<&str> {
-        if let Some(template_id) = &self.template_id {
-            Some(template_id)
-        } else {
-            None
         }
     }
 
@@ -52,6 +36,7 @@ impl VcApiConfig {
 }
 
 /// VcApi struct for interacting with vc-api
+#[derive(Debug, Clone, Default)]
 pub struct VcApi {
     // A client for making HTTP requests
     vc_api_client: Client,
@@ -70,13 +55,10 @@ impl VcApi {
     }
 
     /// Function to create template via API
-    pub async fn create_template<'a>(
+    pub async fn create_template(
         &self,
-        request: CreateTemplateRequest<'a>,
+        request: CreateTemplateRequest<'_>,
     ) -> Result<Template, Error> {
-        // We have to ensure that template_id is not set in the config before creating a new one
-        self.ensure_without_template_id()?;
-
         // Send the request to the API
         let response = self
             .vc_api_client
@@ -166,15 +148,5 @@ impl VcApi {
             .map_err(|e| Error::Api(format!("Failed to parse response: {}", e)))?;
 
         Ok(presentation_response.into_inner())
-    }
-
-    /// ----------------- Validations -----------------
-
-    /// Ensure that the template id is not provided
-    fn ensure_without_template_id(&self) -> Result<(), Error> {
-        if let Some(template_id) = &self.vc_api_config.template_id {
-            return Err(Error::TemplateIdAlreadySet(template_id.clone()));
-        }
-        Ok(())
     }
 }

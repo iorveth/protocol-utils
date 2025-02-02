@@ -1,0 +1,40 @@
+[package]
+name = "dchain-interfaces"
+authors = ["Belsy <belsy@nymlab.it>"]
+version = "0.1.0"
+edition = "2021"
+keywords = ["cosmwasm", "smart-contracts", "platform-d", "cosmos"]
+repository = "https://repos.platform-d.io"
+description = "Interface (Sylvia) for Platform-D smart contract code"
+
+[lib]
+doctest = false
+
+[dependencies]
+# cosmwasm
+cosmwasm-std = { workspace = true }
+cw-storage-plus = { workspace = true }
+cosmwasm-schema = { workspace = true }
+cw-utils= { workspace = true }
+cw2 = { workspace = true }
+cosmos-sdk-proto = { workspace = true }
+
+# sylvia
+sylvia = {workspace = true}
+sylvia-derive = {workspace = true}
+
+# utils
+serde-json-wasm = {workspace = true}
+serde = { workspace = true }
+thiserror = { workspace = true }
+
+# Proto
+prost = "0.11"
+
+derivative = "2"
+sha2 = {workspace = true}
+ripemd160 = {workspace = true}
+hex = { version = "0.4", default-features = false }
+bech32 = "0.8.1"
+primitive-types = {version = "0.10.1", default-features = false, features = ["byteorder"]}
+base64ct = {version = "1.6.0", default-features = false, features = ["alloc"] }

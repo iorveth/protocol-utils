@@ -1,54 +1,44 @@
-// Network config
-// - spinning up the network
-// - getting vc / vp files from apis
-// - adding key to docker container
-// - setup OC
-// - run small number of tests (querying contracts, creating an abstract-account)
 pub mod configure_network;
+pub mod environment;
+
 mod docker;
+use crate::vc_api::VcApi;
+
 use bollard::Docker;
 use futures::StreamExt;
-use std::{collections::HashMap, env, include_str, path::PathBuf};
+use std::{collections::HashMap, env, path::PathBuf};
 
-use crate::vc_api::VcApi;
+const DEFAULT_VALIDATOR_TEMPLATE_ID: &str = "67a686669d9133aed677e12e";
+const DEFAULT_DCHAIN_IMAGE: &str = "ghcr.io/d-foundation/protocol:production-latest";
+const DEFAULT_GROUP_CREATOR_MNEMONIC: &str = "impact exist donkey then noise luxury grit master sight submit eye praise fringe behind combine drive leopard square minute portion today endless seek embark";
+const DEFAULT_GROUP_CREATOR_NAME: &str = "oc_1";
+pub const NETWORK_CONFIG_FILES_PATH: &str = "tmp_config";
 
 pub struct LocalNetworkManager {
     pub chain_id: String,
     validators_count: usize,
+    validator_template_id: Option<String>,
     pub vc_api: VcApi,
-    pub docker_compose_file_path: PathBuf,
     pub docker_conn: Docker,
     pub network_config_path: PathBuf,
     pub node_image: String,
 }
 
 impl LocalNetworkManager {
-    const DOCKER_COMPOSE_TEMPLATE: &'static str = include_str!("./dockerassets/docker-compose.yml");
-    const DEFAULT_DCHAIN_IAMGE: &'static str = "ghcr.io/d-foundation/protocol:production-latest";
-
     pub fn new(
         chain_id: &str,
-        network_config_dir: &str,
+        validators_count: usize,
+        // Whether we should use a custom validator template
+        // TODO: address this comment?
+        validator_template_id: Option<String>,
         vc_api: VcApi,
-        docker_compose_file_path: Option<&str>,
+        network_config_dir: &str,
         node_image: Option<&str>,
     ) -> Self {
-        // Write the docker-compose file to disk if it doesn't exist
-        let docker_compose_file_path = PathBuf::from(
-            docker_compose_file_path
-                .map(|s| s.to_string())
-                .unwrap_or("docker-compose.yml".to_string()),
-        );
-
-        if !docker_compose_file_path.exists() {
-            std::fs::write(&docker_compose_file_path, Self::DOCKER_COMPOSE_TEMPLATE)
-                .expect("Failed to write docker-compose.yml");
-        }
-
         // Use default image if none provided
         let node_image = node_image
             .map(|s| s.to_string())
-            .unwrap_or(Self::DEFAULT_DCHAIN_IAMGE.to_string());
+            .unwrap_or(DEFAULT_DCHAIN_IMAGE.to_string());
 
         // Initialize Docker client
         let client_docker =
@@ -56,12 +46,18 @@ impl LocalNetworkManager {
 
         let network_config_dir = env::current_dir().unwrap().join(network_config_dir);
 
+        let validator_template_id = if let Some(validator_template_id) = validator_template_id {
+            Some(validator_template_id)
+        } else {
+            Some(DEFAULT_VALIDATOR_TEMPLATE_ID.to_string())
+        };
+
         Self {
             chain_id: chain_id.to_string(),
             network_config_path: network_config_dir,
-            validators_count: 4,
+            validators_count,
+            validator_template_id,
             vc_api,
-            docker_compose_file_path,
             docker_conn: client_docker,
             node_image: node_image.to_string(),
         }

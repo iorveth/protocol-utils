@@ -1,0 +1,36 @@
+[package]
+name = "example-notarised-object"
+version = "0.1.0"
+authors = ["belsy <belsy@nymlab.it>"]
+edition = "2021"
+
+exclude = [
+  "contract.wasm",
+  "hash.txt",
+]
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+doctest = false
+
+[features]
+backtraces = ["cosmwasm-std/backtraces"]
+library = []
+mt = ["sylvia/mt"]
+
+[dependencies]
+cosmwasm-std = { workspace = true }
+cosmwasm-schema = { workspace = true }
+serde = { workspace = true }
+cw-storage-plus = { workspace = true }
+sylvia = { workspace = true }
+sylvia-derive = { workspace = true }
+cw2 = {workspace = true}
+cw-utils = {workspace = true}
+thiserror = { workspace = true }
+anyhow = { workspace = true, optional = true}
+dchain-interfaces = { path = "../../interfaces/"}
+example-notary-verifier = { path = "../example_nv/", features = ["library"]}
+
+[dev-dependencies]
+sylvia = { workspace = true, features = ["mt"] }

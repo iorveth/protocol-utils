@@ -1,0 +1,105 @@
+{
+  "contract_name": "example-notarised-object",
+  "contract_version": "0.1.0",
+  "idl_version": "1.0.0",
+  "instantiate": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "title": "InstantiateMsg",
+    "type": "object",
+    "required": [
+      "notary_module_addr"
+    ],
+    "properties": {
+      "notary_module_addr": {
+        "type": "string"
+      }
+    }
+  },
+  "execute": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "title": "ExecuteMsg",
+    "anyOf": [
+      {
+        "$ref": "#/definitions/VerificationMechanismTraitExecMsg"
+      },
+      {
+        "$ref": "#/definitions/ExecMsg"
+      }
+    ],
+    "definitions": {
+      "Binary": {
+        "description": "Binary is a wrapper around Vec<u8> to add base64 de/serialization with serde. It also adds some helper methods to help encode inline.\n\nThis is only needed as serde-json-{core,wasm} has a horrible encoding for Vec<u8>. See also <https://github.com/CosmWasm/cosmwasm/blob/main/docs/MESSAGE_TYPES.md>.",
+        "type": "string"
+      },
+      "ExecMsg": {
+        "type": "string",
+        "enum": []
+      },
+      "VerificationMechanismTraitExecMsg": {
+        "oneOf": [
+          {
+            "type": "object",
+            "required": [
+              "notary_verify"
+            ],
+            "properties": {
+              "notary_verify": {
+                "type": "object",
+                "required": [
+                  "ver_input"
+                ],
+                "properties": {
+                  "ver_input": {
+                    "$ref": "#/definitions/VmVerifyInput"
+                  }
+                }
+              }
+            },
+            "additionalProperties": false
+          }
+        ]
+      },
+      "VmVerifyInput": {
+        "type": "object",
+        "required": [
+          "caller",
+          "input"
+        ],
+        "properties": {
+          "caller": {
+            "type": "string"
+          },
+          "input": {
+            "$ref": "#/definitions/Binary"
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "query": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "title": "QueryMsg",
+    "anyOf": [
+      {
+        "$ref": "#/definitions/VerificationMechanismTraitQueryMsg"
+      },
+      {
+        "$ref": "#/definitions/QueryMsg"
+      }
+    ],
+    "definitions": {
+      "QueryMsg": {
+        "type": "string",
+        "enum": []
+      },
+      "VerificationMechanismTraitQueryMsg": {
+        "type": "string",
+        "enum": []
+      }
+    }
+  },
+  "migrate": null,
+  "sudo": null,
+  "responses": {}
+}

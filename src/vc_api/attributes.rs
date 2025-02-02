@@ -23,7 +23,7 @@ impl AttributeType {
 }
 
 /// Dynamic storage for credential attributes
-#[derive(Serialize, Debug)]
+#[derive(Serialize, Default, Debug)]
 pub struct DynamicCredentialAttributes {
     #[serde(flatten)]
     attributes: HashMap<String, CredentialValue>,
@@ -69,7 +69,9 @@ impl DynamicCredentialAttributes {
 pub struct AttributeMetadata {
     /// Name of the attribute
     name: String,
-    /// Description of the attribute
+    // Description of the attribute
+    // Do we need this?
+    #[allow(dead_code)]
     description: String,
     /// Type of the attribute (String or Number)
     attr_type: AttributeType,
@@ -83,8 +85,8 @@ impl AttributeMetadata {
     /// Creates a new attribute metadata instance
     pub fn new(
         name: impl Into<String>,
-        description: impl Into<String>,
         attr_type: AttributeType,
+        description: impl Into<String>,
         is_disclosed: bool,
         is_required: bool,
     ) -> Self {

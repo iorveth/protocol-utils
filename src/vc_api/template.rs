@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 pub struct AttributeConfig<'a> {
     name: &'a str,
     description: &'a str,
+    #[serde(rename = "type")]
     attr_type: AttributeType,
     is_disclosed: bool,
 }
@@ -72,6 +73,17 @@ impl CreateTemplateResponse {
 /// Template we get from the vc-api after successful creation
 #[derive(Deserialize, Debug)]
 pub struct Template {
-    pub id: String,
-    pub issuer: String,
+    id: String,
+    issuer: String,
+}
+
+impl Template {
+    /// Get template id
+    pub fn get_id(&self) -> &str {
+        &self.id
+    }
+    /// Get template issuer
+    pub fn get_issuer(&self) -> &str {
+        &self.issuer
+    }
 }

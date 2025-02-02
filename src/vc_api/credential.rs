@@ -5,8 +5,8 @@ use serde::{Deserialize, Serialize};
 #[derive(Serialize, Debug)]
 pub struct IssueCredentialRequest {
     #[serde(rename = "templateId")]
-    template_id: String,
-    attributes: DynamicCredentialAttributes,
+    pub template_id: String,
+    pub attributes: DynamicCredentialAttributes,
 }
 
 #[derive(Deserialize, Debug)]

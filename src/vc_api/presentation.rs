@@ -4,9 +4,9 @@ use serde::{Deserialize, Serialize};
 /// Presentation-related structures and implementations
 #[derive(Serialize, Debug)]
 pub struct CreatePresentationRequest {
-    credential: String,
+    pub credential: String,
     #[serde(rename = "claimsToDisclose")]
-    claims_to_disclose: DynamicCredentialAttributes,
+    pub claims_to_disclose: DynamicCredentialAttributes,
 }
 
 /// Represents a presentation
