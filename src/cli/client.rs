@@ -107,8 +107,8 @@ impl Drop for ContainerManager<'_> {
 pub struct ChainConfig {
     /// RPC endpoint URL for the blockchain node
     pub rpc_url: String,
-
     pub output_format: OutputFormat,
+    pub chain_id: String,
 }
 
 #[derive(Debug, Clone)]
@@ -128,10 +128,15 @@ impl std::fmt::Display for OutputFormat {
 
 impl ChainConfig {
     /// Creates a new ChainConfig with the specified RPC URL and output format
-    pub fn new(rpc_url: impl Into<String>, output_format: OutputFormat) -> Self {
+    pub fn new(
+        rpc_url: impl Into<String>,
+        output_format: OutputFormat,
+        chain_id: impl Into<String>,
+    ) -> Self {
         Self {
             rpc_url: rpc_url.into(),
             output_format,
+            chain_id: chain_id.into(),
         }
     }
 
@@ -177,6 +182,10 @@ impl ChainClient {
     /// Returns the chain configuration for the client
     pub fn config(&self) -> &ChainConfig {
         &self.config
+    }
+
+    pub fn chain_id(&self) -> String {
+        self.config.chain_id.clone()
     }
 
     /// Execute a command in a container and return its output

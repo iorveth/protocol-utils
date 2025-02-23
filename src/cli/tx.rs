@@ -25,7 +25,6 @@ const YES_FLAG: &str = "--yes";
 pub const CLI_BINARY_NAME: &str = "dchain";
 
 pub const CHAIN_ID_FLAG: &str = "--chain-id";
-pub const DEFAULT_CHAIN_ID: &str = "theodoric-1";
 
 /// Configuration for transaction polling
 #[derive(Debug, Clone, Copy)]
@@ -61,7 +60,7 @@ pub struct TxBuilder {
     /// Sender account
     sender: String,
     // Chain id for the transaction
-    chain_id: Option<String>,
+    chain_id: String,
     /// Gas adjustment factor for transaction fee calculation
     pub gas_adjustment: Option<f64>,
     /// Default gas limit for transactions
@@ -77,12 +76,13 @@ impl TxBuilder {
         module: impl Into<String>,
         command: impl Into<String>,
         sender: impl Into<String>,
+        chain_id: impl Into<String>,
     ) -> Self {
         Self {
             module: module.into(),
             command: command.into(),
             sender: sender.into(),
-            chain_id: None,
+            chain_id: chain_id.into(),
             args: vec![],
             gas_adjustment: None,
             gas_limit: None,
@@ -126,11 +126,6 @@ impl TxBuilder {
         self
     }
 
-    pub fn with_chain_id(mut self, chain_id: impl Into<String>) -> Self {
-        self.chain_id = Some(chain_id.into());
-        self
-    }
-
     pub fn to_cmd(self) -> Vec<String> {
         let mut cmd = vec![
             CLI_BINARY_NAME.to_owned(),
@@ -158,13 +153,8 @@ impl TxBuilder {
             flags.push(VP_FLAG.to_string());
             flags.push(vp);
         }
-        if let Some(chain_id) = self.chain_id {
-            flags.push(CHAIN_ID_FLAG.to_string());
-            flags.push(chain_id);
-        } else {
-            flags.push(CHAIN_ID_FLAG.to_string());
-            flags.push(DEFAULT_CHAIN_ID.to_string());
-        }
+        flags.push(CHAIN_ID_FLAG.to_string());
+        flags.push(self.chain_id.to_string());
 
         cmd.extend(flags);
         cmd
@@ -198,7 +188,8 @@ impl<'a> TxClient<'a> {
         file_name: &str,
     ) -> Result<TxResponse, Error> {
         let wasm_path = format!("/{}/{}", directory_name, file_name);
-        let tx_builder = TxBuilder::new("wasm", "store", sender).with_arg(wasm_path);
+        let tx_builder = TxBuilder::new("wasm", "store", sender, self.chain_client.chain_id())
+            .with_arg(wasm_path);
 
         let execute_resp_str = self
             .chain_client
@@ -220,13 +211,14 @@ impl<'a> TxClient<'a> {
         label: &str,
         init_msg: &str,
     ) -> Result<TxResponse, Error> {
-        let tx_builder = TxBuilder::new("wasm", "instantiate", sender)
-            .with_arg(code_id.to_string())
-            .with_arg(init_msg)
-            .with_arg("--label")
-            .with_arg(label)
-            .with_arg("--admin")
-            .with_arg(sender);
+        let tx_builder =
+            TxBuilder::new("wasm", "instantiate", sender, self.chain_client.chain_id())
+                .with_arg(code_id.to_string())
+                .with_arg(init_msg)
+                .with_arg("--label")
+                .with_arg(label)
+                .with_arg("--admin")
+                .with_arg(sender);
 
         let execute_resp_str = self
             .chain_client
@@ -243,7 +235,7 @@ impl<'a> TxClient<'a> {
         contract_address: &str,
         msg: &str,
     ) -> Result<TxResponse, Box<dyn std::error::Error>> {
-        let tx_builder = TxBuilder::new("wasm", "execute", sender)
+        let tx_builder = TxBuilder::new("wasm", "execute", sender, self.chain_client.chain_id())
             .with_arg(contract_address)
             .with_arg(msg);
 
@@ -268,7 +260,7 @@ impl<'a> TxClient<'a> {
         let notary_info_json =
             serde_json::to_string(&notary_info).map_err(|e| Error::Cli(e.into()))?;
 
-        let tx_builder = TxBuilder::new("notary", "register", sender)
+        let tx_builder = TxBuilder::new("notary", "register", sender, self.chain_client.chain_id())
             .with_verifiable_presentation(verifiable_presentation)
             .with_arg(notary_info_json);
 
@@ -296,7 +288,7 @@ impl<'a> TxClient<'a> {
         let data_base64 = STANDARD.encode(&data);
         let salt_base64 = STANDARD.encode(&salt);
 
-        let tx_builder = TxBuilder::new("notary", "notarise", sender)
+        let tx_builder = TxBuilder::new("notary", "notarise", sender, self.chain_client.chain_id())
             .with_arg(notary_info_id_string)
             .with_arg(data_base64)
             .with_arg(salt_base64);
