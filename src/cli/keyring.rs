@@ -31,12 +31,6 @@ impl KeyManager {
         Self { backend, keys }
     }
 
-    /// Retrieves the last key alias from the key manager keys map.
-    /// Works with BTreeMap to ensure deterministic order.
-    pub fn last_key_alias(&self) -> Option<&String> {
-        self.keys.keys().last()
-    }
-
     /// Add a key to the key manager
     pub fn add_key(&mut self, alias: String, mnemonic: String) {
         self.keys.insert(alias, mnemonic);

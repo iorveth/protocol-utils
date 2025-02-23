@@ -253,16 +253,21 @@ impl<'a> TxClient<'a> {
 
     pub async fn register_notary_info(
         &self,
-        sender: &str,
+        actor_alias: &str,
         verifiable_presentation: &str,
         notary_info: NotaryInfo,
     ) -> Result<TxResponse, Error> {
         let notary_info_json =
             serde_json::to_string(&notary_info).map_err(|e| Error::Cli(e.into()))?;
 
-        let tx_builder = TxBuilder::new("notary", "register", sender, self.chain_client.chain_id())
-            .with_verifiable_presentation(verifiable_presentation)
-            .with_arg(notary_info_json);
+        let tx_builder = TxBuilder::new(
+            "notary",
+            "register",
+            actor_alias,
+            self.chain_client.chain_id(),
+        )
+        .with_verifiable_presentation(verifiable_presentation)
+        .with_arg(notary_info_json);
 
         let execute_resp_str = self
             .chain_client
