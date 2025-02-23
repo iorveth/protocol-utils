@@ -147,7 +147,7 @@ impl<'a> NetworkEnvironmentBuilder<'a> {
         }
 
         // Configure chain client
-        let chain_config = ChainConfig::new(self.rpc_url, self.output_format);
+        let chain_config = ChainConfig::new(self.rpc_url, self.output_format, self.chain_id);
         let chain_client = ChainClient::new(chain_config, self.client_node_image);
         let mut key_manager = KeyManager::new_with_default_keyring_backend(None);
 
