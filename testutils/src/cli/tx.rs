@@ -4,7 +4,7 @@ use super::{
     client::{ChainClient, ClientExecType},
     types::TxResponse,
 };
-use crate::{errors::CliError, Error};
+use crate::{errors::CliError, errors::Error};
 use base64::{engine::general_purpose::STANDARD, Engine};
 use std::{path::PathBuf, time::Duration};
 

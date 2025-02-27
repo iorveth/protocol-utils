@@ -9,11 +9,12 @@ use crate::{
         query::QueryClient,
         tx::TxClient,
     },
-    contract_builder::{BuilderConfig, ContractBuilder},
     errors::NetworkEnvironmentError,
     network::LocalNetworkManager,
-    vc_api::{VcApi, VcApiConfig},
 };
+
+use utils::contract_builder::{BuilderConfig, ContractBuilder};
+use utils::vc_api::{VcApi, VcApiConfig};
 
 type Alias<'a> = &'a str;
 type Mnemonic<'a> = &'a str;

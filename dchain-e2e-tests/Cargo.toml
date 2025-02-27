@@ -1,0 +1,8 @@
+[package]
+name = "dchain-e2e-tests"
+version = "0.1.0"
+authors = ["Arsen <arsen@nymlab.it>"]
+edition = "2021"
+
+[dependencies]
+testutils = {path = "../testutils"}

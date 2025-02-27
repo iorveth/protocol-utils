@@ -26,7 +26,7 @@ const DOCKER_CODE_PATH: &str = "/code";
 /// This struct holds all necessary configuration for building CosmWasm contracts
 /// using Docker containers with architecture-specific optimizers.
 #[derive(Debug)]
-pub struct BuilderConfig{
+pub struct BuilderConfig {
     /// List of contract paths to build
     pub contract_paths: Vec<PathBuf>,
     /// Full path where build artifacts should be stored

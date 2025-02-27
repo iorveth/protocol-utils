@@ -1,9 +1,20 @@
-[package]
-name = "protocol-testutils"
-version = "0.1.0"
-edition = "2021"
+[workspace]
+members = [
+    "utils",
+    "testutils",
+    "dchain-e2e-tests"
+]
 
-[dependencies]
+resolver = "2"
+
+[workspace.package]
+version = "0.1.0"
+name = "protocol-utils"
+edition = "2021"
+repository = "https://github.com/nymlab/SPV"
+keywords = ["CosmWasm", "zkp", "verifiableCredential", "sd-jwt"]
+
+[workspace.dependencies]
 bollard = "0.18.1"
 bollard-stubs = "=1.47.1-rc.27.3.1"
 reqwest = { version = "0.12.12", features = ["json"] }
@@ -11,7 +22,6 @@ tokio = { version = "1.43.0", features = ["rt", "rt-multi-thread", "full", "test
 serde = "1.0.217"
 serde_json = "1.0.138"
 thiserror = "2.0.11"
-# cosmwasm-std = {version ="2.2.0", features = ["cosmwasm_1_4"]}
 tracing = "0.1"
 tracing-subscriber = "0.3"
 futures = "0.3.31"

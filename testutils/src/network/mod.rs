@@ -2,7 +2,7 @@ pub mod configure_network;
 pub mod environment;
 
 mod docker;
-use crate::vc_api::VcApi;
+use utils::vc_api::VcApi;
 
 use bollard::Docker;
 use futures::StreamExt;

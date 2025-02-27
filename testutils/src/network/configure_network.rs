@@ -1,13 +1,12 @@
 use super::{LocalNetworkManager, DEFAULT_VALIDATOR_TEMPLATE_ID};
-use crate::vc_api::attributes::AttributeType;
-use crate::{
-    errors::Error,
-    vc_api::{
-        attributes::DynamicCredentialAttributes,
-        credential::{CredentialValue, IssueCredentialRequest},
-        presentation::CreatePresentationRequest,
-        template::{AttributeConfig, CreateTemplateRequest, Template},
-    },
+use crate::errors::Error;
+use utils::vc_api::attributes::AttributeType;
+
+use utils::vc_api::{
+    attributes::DynamicCredentialAttributes,
+    credential::{CredentialValue, IssueCredentialRequest},
+    presentation::CreatePresentationRequest,
+    template::{AttributeConfig, CreateTemplateRequest, Template},
 };
 
 use std::{fs, path::Path};
