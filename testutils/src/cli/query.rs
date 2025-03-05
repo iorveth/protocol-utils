@@ -211,7 +211,7 @@ impl<'a> QueryClient<'a> {
     // DGov
 
     pub async fn query_oversight_committee_address(&self) -> Result<String, Error> {
-        let query_builder = QueryBuilder::new("dgov", Some("oversight-committee-address".to_owned()));
+        let query_builder = QueryBuilder::new("gov", Some("get-oversight-committee-addr".to_owned()));
 
         let query_response_str = self
             .chain_client
@@ -223,7 +223,7 @@ impl<'a> QueryClient<'a> {
 
         // Extract the address from the JSON response
         address
-            .get("address")
+            .get("oversight_committee_addr")
             .and_then(|v| v.as_str())
             .map(String::from)
             .ok_or_else(|| Error::QueryParse("Failed to parse oversight committee address".to_string()))

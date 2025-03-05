@@ -35,9 +35,6 @@ mod tests {
         let query_client = test_environment.query_client();
         let tx_client = test_environment.tx_client();
 
-        tx_client
-            .set_oversight_committee_address(OC_1_ADDR, GROUP_POLICY_ADDR)
-            .await?;
         let oversight_committee_address = query_client.query_oversight_committee_address().await?;
 
         println!("{}", oversight_committee_address);
