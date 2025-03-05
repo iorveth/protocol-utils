@@ -207,4 +207,25 @@ impl<'a> QueryClient<'a> {
 
         parse_notary_info_id(&register_notary_info_tx)
     }
+
+    // DGov
+
+    pub async fn query_oversight_committee_address(&self) -> Result<String, Error> {
+        let query_builder = QueryBuilder::new("dgov", Some("oversight-committee-address".to_owned()));
+
+        let query_response_str = self
+            .chain_client
+            .execute(ClientExecType::Query(query_builder), None)
+            .await?;
+
+        let address: serde_json::Value = serde_json::from_str(&query_response_str)
+            .map_err(|e| Error::QueryParse(e.to_string()))?;
+
+        // Extract the address from the JSON response
+        address
+            .get("address")
+            .and_then(|v| v.as_str())
+            .map(String::from)
+            .ok_or_else(|| Error::QueryParse("Failed to parse oversight committee address".to_string()))
+    }
 }

@@ -176,6 +176,9 @@ name = "dchain-e2e-tests"
 version = "0.1.0"
 dependencies = [
  "testutils",
+ "tokio",
+ "tracing",
+ "tracing-subscriber",
 ]
 
 [[package]]

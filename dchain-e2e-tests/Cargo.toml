@@ -6,3 +6,6 @@ edition = "2021"
 
 [dependencies]
 testutils = {path = "../testutils"}
+tokio = {workspace = true}
+tracing-subscriber = {workspace = true}
+tracing = {workspace = true}

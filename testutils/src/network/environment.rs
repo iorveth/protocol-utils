@@ -18,6 +18,7 @@ use utils::vc_api::{VcApi, VcApiConfig};
 
 type Alias<'a> = &'a str;
 type Mnemonic<'a> = &'a str;
+type ArtifactsDir = PathBuf;
 
 #[derive(Debug, Clone)]
 pub struct LocalNetwork<'a> {
@@ -69,8 +70,7 @@ impl NetworkEnvironment {
 #[derive(Debug)]
 pub struct NetworkEnvironmentBuilder<'a> {
     network_type: NetworkType<'a>,
-    artifacts_dir: PathBuf,
-    with_contracts_build: Option<Vec<PathBuf>>,
+    with_contracts_build: Option<(Vec<PathBuf>, ArtifactsDir)>,
     rpc_url: &'a str,
     output_format: OutputFormat,
     client_node_image: Option<&'a str>,
@@ -83,7 +83,7 @@ impl<'a> NetworkEnvironmentBuilder<'a> {
     pub fn new(
         chain_id: &'a str,
         network_type: NetworkType<'a>,
-        artifacts_dir: PathBuf,
+        with_contracts_build: Option<(Vec<PathBuf>, ArtifactsDir)>,
         rpc_url: &'a str,
         output_format: OutputFormat,
         client_node_image: Option<&'a str>,
@@ -92,8 +92,7 @@ impl<'a> NetworkEnvironmentBuilder<'a> {
         Self {
             network_type,
             chain_id,
-            artifacts_dir,
-            with_contracts_build: None,
+            with_contracts_build,
             rpc_url,
             output_format,
             client_node_image,
@@ -102,7 +101,7 @@ impl<'a> NetworkEnvironmentBuilder<'a> {
     }
 
     /// Enables contract building during environment setup
-    pub fn with_contracts_build(mut self, contract_paths: Vec<PathBuf>) -> Self {
+    pub fn with_contracts_build(mut self, contract_paths: (Vec<PathBuf>, ArtifactsDir)) -> Self {
         self.with_contracts_build = Some(contract_paths);
         self
     }
@@ -124,12 +123,11 @@ impl<'a> NetworkEnvironmentBuilder<'a> {
         let vc_api = VcApi::new(vc_api_config);
 
         // Handle contract building and network setup
-        if let Some(contract_paths) = self.with_contracts_build {
+        if let Some(with_contracts_build) = self.with_contracts_build {
             setup_contracts_and_network(
                 self.chain_id,
                 self.network_type,
-                contract_paths,
-                self.artifacts_dir.clone(),
+                with_contracts_build,
                 vc_api.clone(),
             )
             .await?;
@@ -196,12 +194,11 @@ async fn setup_local_network(
 async fn setup_contracts_and_network(
     chain_id: &str,
     network_type: NetworkType<'_>,
-    contract_paths: Vec<PathBuf>,
-    artifacts_dir: PathBuf,
+    with_contracts_build: (Vec<PathBuf>, ArtifactsDir),
     vc_api: VcApi,
 ) -> Result<(), NetworkEnvironmentError> {
     let contract_builder_config =
-        BuilderConfig::new_with_builder_defaults(contract_paths, artifacts_dir)
+        BuilderConfig::new_with_builder_defaults(with_contracts_build.0, with_contracts_build.1)
             .map_err(|e| NetworkEnvironmentError::Config(e.to_string()))?;
     let contract_builder = ContractBuilder::new(contract_builder_config)
         .map_err(|e| NetworkEnvironmentError::ContractBuild(e.to_string()))?;

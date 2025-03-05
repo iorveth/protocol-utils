@@ -279,6 +279,26 @@ impl<'a> TxClient<'a> {
         Ok(execute_tx_resp)
     }
 
+    // DGov
+
+    pub async fn set_oversight_committee_address(
+        &self,
+        sender: &str,
+        address: &str,
+    ) -> Result<TxResponse, Error> {
+        let tx_builder = TxBuilder::new("dgov", "set-oversight-committee-address", sender, self.chain_client.chain_id())
+            .with_arg(address);
+
+        let execute_resp_str = self
+            .chain_client
+            .execute(ClientExecType::Tx(tx_builder, self.key_manager), None)
+            .await?;
+        let execute_tx_resp: TxResponse = serde_json::from_str(&execute_resp_str)
+            .map_err(|e| Error::Cli(CliError::ParseTxResponse(e)))?;
+
+        Ok(execute_tx_resp)
+    }
+
     pub async fn notarise(
         &self,
         sender: &str,
