@@ -286,7 +286,7 @@ impl<'a> TxClient<'a> {
         sender: &str,
         address: &str,
     ) -> Result<TxResponse, Error> {
-        let tx_builder = TxBuilder::new("dgov", "set-oversight-committee-address", sender, self.chain_client.chain_id())
+        let tx_builder = TxBuilder::new("dgov", "oversight-committee-address", sender, self.chain_client.chain_id())
             .with_arg(address);
 
         let execute_resp_str = self
