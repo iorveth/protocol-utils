@@ -8,7 +8,7 @@ use bollard::Docker;
 use futures::StreamExt;
 use std::{collections::HashMap, env, path::PathBuf};
 
-const DEFAULT_VALIDATOR_TEMPLATE_ID: &str = "67a686669d9133aed677e12e";
+const DEFAULT_VALIDATOR_TEMPLATE_ID: &str = "67bdead8ba6bf6b2a9d96523";
 const DEFAULT_DCHAIN_IMAGE: &str = "ghcr.io/d-foundation/protocol:production-latest";
 const DEFAULT_GROUP_CREATOR_MNEMONIC: &str = "impact exist donkey then noise luxury grit master sight submit eye praise fringe behind combine drive leopard square minute portion today endless seek embark";
 const DEFAULT_GROUP_CREATOR_NAME: &str = "oc_1";

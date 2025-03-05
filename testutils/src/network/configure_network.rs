@@ -84,7 +84,9 @@ impl LocalNetworkManager {
             );
 
             // Add validator presentation
-            let presentation = self.get_validator_presentation(&validator_address).await?;
+            let presentation = self
+                .get_validator_presentation(&validator_address, i as u64)
+                .await?;
 
             tracing::debug!("Presentation for {}: {}", validator_address, presentation);
 
@@ -170,10 +172,15 @@ impl LocalNetworkManager {
         Ok(())
     }
 
-    async fn get_validator_presentation(&self, validator_address: &str) -> std::io::Result<String> {
+    async fn get_validator_presentation(
+        &self,
+        validator_address: &str,
+        idx: u64,
+    ) -> std::io::Result<String> {
         // Issue credential
         let mut attributes = DynamicCredentialAttributes::new();
         attributes.add_attribute("validator", CredentialValue::string(validator_address));
+        attributes.add_attribute("idx", CredentialValue::number(idx));
 
         let template_id = self
             .validator_template_id
@@ -184,6 +191,8 @@ impl LocalNetworkManager {
             template_id,
             attributes,
         };
+
+        println!("Credential request: {:?}", credential_request);
 
         let credential = self
             .vc_api
@@ -199,6 +208,7 @@ impl LocalNetworkManager {
         // Create presentation
         let mut claims = DynamicCredentialAttributes::new();
         claims.add_attribute("validator", CredentialValue::string(validator_address));
+        claims.add_attribute("idx", CredentialValue::number(idx));
 
         let presentation_request = CreatePresentationRequest {
             credential: credential.as_str().to_string(),
